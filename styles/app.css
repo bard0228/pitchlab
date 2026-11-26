@@ -238,11 +238,13 @@ body {
   height: 48px;
   padding: 0 14px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.44) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.38) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.96),
-    0 4px 12px -4px rgba(60, 74, 92, 0.08);
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    0 6px 16px -4px rgba(60, 74, 92, 0.08);
   color: var(--ink-1);
   font-size: 13px;
   font-weight: 600;
@@ -363,21 +365,22 @@ body {
   padding: 0;
   border-radius: 999px;
   border: 1.5px solid rgba(255, 255, 255, 0.95);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.94) 0%, rgba(240, 245, 250, 0.88) 100%);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(240, 245, 250, 0.85) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
   box-shadow:
-    0 4px 14px rgba(30, 41, 59, 0.16),
+    0 4px 14px rgba(30, 41, 59, 0.18),
     inset 0 1px 1px rgba(255, 255, 255, 1);
   color: var(--accent-sage);
   display: grid;
   place-items: center;
   cursor: pointer;
   z-index: 4;
-  transition: transform 0.24s var(--ease-spring), box-shadow 0.24s var(--ease-spring);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .slider-center-lock-btn:active {
-  transform: translate(-50%, -50%) scale(0.96);
-  transition-duration: 0.08s;
+  transform: translate(-50%, -50%) scale(0.92);
 }
 
 .slider-edge-lock-btn {
@@ -556,7 +559,7 @@ body {
 
 .lyric-step-btn,
 .lyric-reset-btn {
-  height: 48px;
+  height: 38px;
   font-size: 12px;
   border-radius: 12px;
 }
@@ -614,12 +617,16 @@ body {
   width: 100%;
   max-width: 396px;
   max-height: 82dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.portal-inner {
   padding: 16px;
-  border-radius: var(--r-panel);
   display: flex;
   flex-direction: column;
   gap: 12px;
-  overflow: hidden;
+  max-height: calc(82dvh - 14px);
 }
 
 .portal-head {

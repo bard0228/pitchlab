@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pitchlab-shell-v15';
+const CACHE_NAME = 'pitchlab-shell-v14';
 const APP_SHELL = [
   './',
   './index.html',
@@ -22,7 +22,6 @@ const APP_SHELL = [
   './src/zip-reader.js',
   './src/song-library.js',
   './src/android-overscroll.js',
-  './src/optical-glass.js',
 ];
 
 self.addEventListener('install', (event) => {
