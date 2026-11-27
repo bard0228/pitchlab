@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Liquid Glass UI Standard Kit (Rules 1–12)
+   Liquid Glass UI Standard Kit (Rules 1–13, Plan A)
    Google Fonts: Plus Jakarta Sans + Noto Sans TC
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
@@ -50,6 +50,7 @@ body {
   font-feature-settings: "tnum" 1 !important;
 }
 
+/* 淺色低飽和漫射光暈背景（襯托背後景深折射） */
 .lg-ambient-bg {
   position: fixed;
   inset: 0;
@@ -62,41 +63,63 @@ body {
     linear-gradient(170deg, #f6f8fc 0%, #edf2f7 52%, #e4ebf3 100%);
 }
 
+/* 單層柔霧毛玻璃備用層（使用者點名「改微霧玻璃 / 換柔霧玻璃」時使用，禁止雙層外框套娃） */
 .lg-glass {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.34) 100%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.84);
   border-radius: var(--r-panel);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.90),
     0 10px 28px -6px rgba(60, 74, 92, 0.08);
 }
 
-.lg-ice-frame {
-  padding: 7px;
-  border-radius: 26px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.58) 0%, rgba(235, 242, 250, 0.42) 100%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  backdrop-filter: blur(28px) saturate(190%);
-  border: 1.5px solid rgba(255, 255, 255, 0.88);
+/* Plan A 預設無色散光學折射層（所有頂層玻璃元件：導覽列 / 按鈕 / 下拉選單 / Modal / 所有卡片，搭配 data-og 與 optical-glass.js） */
+.lg-optical {
+  position: relative;
+  --lg-rim: 0.7;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.22) 48%, rgba(255, 255, 255, 0.38));
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
   box-shadow:
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.96),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.45),
-    0 20px 44px -10px rgba(45, 58, 76, 0.18);
-  transform-origin: center center;
+    inset 1.5px 1.5px 1px -0.5px rgba(255, 255, 255, 0.92),
+    inset -1.5px -1.5px 1px -0.5px rgba(255, 255, 255, 0.62),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.05),
+    0 0 0 0.5px rgba(15, 23, 42, 0.10),
+    0 12px 28px -10px rgba(24, 33, 47, 0.14),
+    0 2px 6px -1px rgba(24, 33, 47, 0.06);
+}
+.lg-optical::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(120% 75% at 10% 0%, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0) 44%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 32%);
+}
+.lg-optical::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  padding: 1.25px;
+  background: conic-gradient(from 300deg, rgba(255, 255, 255, 0.85), #fff 10%, rgba(255, 255, 255, 0.70) 20%, rgba(15, 23, 42, 0.12) 34%, rgba(255, 255, 255, 0.95) 52%, rgba(15, 23, 42, 0.10) 70%, rgba(255, 255, 255, 0.85) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.lg-optical > * {
+  position: relative;
+  z-index: 3;
 }
 
-.lg-inner-glass {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.72) 0%, rgba(248, 251, 255, 0.54) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  border-radius: 19px;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.90),
-    0 4px 14px -4px rgba(60, 74, 92, 0.06);
-  overflow: hidden;
-}
-
+/* 彈窗 / 懸浮通知微回彈進場 & 縮回淡出 */
 .lg-pop-enter {
   animation: lgBounceIn 0.34s var(--ease-bounce-in) forwards;
 }
@@ -112,6 +135,7 @@ body {
   100% { opacity: 0; transform: scale(0.94) translateY(6px); }
 }
 
+/* 可點擊按鈕：最小 48px + 懸停浮起 + 按下 0.08s 物理微縮 */
 .lg-btn {
   min-height: 48px;
   min-width: 48px;
@@ -132,4 +156,53 @@ body {
 .lg-btn:active {
   transform: translateY(0) scale(0.96);
   transition-duration: 0.08s;
+}
+
+/* 下拉 / 漢堡選單：0.42s 手風琴緩慢展開與收合 */
+.lg-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition:
+    grid-template-rows 0.42s var(--ease-spring),
+    opacity 0.30s var(--ease-spring),
+    transform 0.42s var(--ease-spring);
+}
+.lg-accordion.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.lg-accordion-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* 頁籤切換：下方內容區塊方向性進場滑入 */
+.lg-tab-stage {
+  overflow: hidden;
+  position: relative;
+}
+.lg-tab-panel {
+  display: none;
+}
+.lg-tab-panel.is-active {
+  display: block;
+}
+.lg-tab-panel.is-enter-right {
+  animation: lg-slide-from-right 0.34s var(--ease-spring) both;
+}
+.lg-tab-panel.is-enter-left {
+  animation: lg-slide-from-left 0.34s var(--ease-spring) both;
+}
+@keyframes lg-slide-from-right {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes lg-slide-from-left {
+  from { opacity: 0; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
 }

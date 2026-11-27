@@ -6,6 +6,7 @@ import {
 } from './audio-math.js';
 import { DualDeckEngine } from './dual-deck.js';
 import { attachAndroidEdgeStretch } from './android-overscroll.js';
+import { attachOpticalGlass } from './optical-glass.js';
 import {
   computePitchDeviationCents,
   lookupTargetPitchAtTime,
@@ -508,6 +509,7 @@ async function openLibraryModal() {
   elLibraryPortal.style.display = 'flex';
   elLibraryFrame.classList.remove('lg-pop-exit');
   elLibraryFrame.classList.add('lg-pop-enter');
+  requestAnimationFrame(() => opticalGlass.refresh());
 }
 
 function closeLibraryModal() {
@@ -1129,6 +1131,7 @@ function drawStage() {
   }
 }
 
+const opticalGlass = attachOpticalGlass();
 attachAndroidEdgeStretch(
   elControlCard || document.scrollingElement || document.documentElement,
   elControlCard || document.getElementById('app-shell')
