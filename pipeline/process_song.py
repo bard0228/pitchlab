@@ -28,6 +28,11 @@ import zipfile
 
 import numpy as np
 
+try:
+    from pipeline.lyric_fetcher import fetch_online_lyrics
+except ImportError:
+    from lyric_fetcher import fetch_online_lyrics
+
 
 TAIPEI_TZ = ZoneInfo("Asia/Taipei")
 
@@ -833,14 +838,51 @@ def process_audio_to_package(
             raise RuntimeError(f"雙軌時長偏差過大：{diff_ms:.2f}ms (>= 20ms)")
 
         lrc_content = ""
+        lyrics_source = "none"
+        duration_sec = max(inst_dur_ms, voc_dur_ms) / 1000.0
         if lrc_path is not None:
             lrc_file = Path(lrc_path)
             if not lrc_file.exists():
                 raise FileNotFoundError(f"找不到歌詞檔：{lrc_file}")
             lrc_content = lrc_file.read_text(encoding="utf-8")
+            lyrics_source = "lrc"
+        elif lyrics_mode in ("auto", "online"):
+            online = fetch_online_lyrics(song_title, artist=artist, duration_sec=duration_sec)
+            if online.status == "synced":
+                lrc_content = online.lrc
+                lyrics_source = online.source
+                print(
+                    f"[LYRICS] 線上命中 ({online.source}): {online.matched_title}"
+                    + (f" - {online.matched_artist}" if online.matched_artist else ""),
+                    file=sys.stderr,
+                )
+            elif online.status == "plain" and online.plain_text.strip():
+                lead_regions = extract_lead_vocal_regions(voc_samples, sr)
+                lrc_content = align_plain_lyrics_to_segments(
+                    online.plain_text.splitlines(),
+                    [],
+                    duration_sec=duration_sec,
+                    lead_regions=lead_regions,
+                    vocal_samples=voc_samples,
+                    sample_rate=sr,
+                )
+                lyrics_source = f"{online.source}-aligned"
+                print(
+                    f"[LYRICS] 線上純文字自動對齊 ({online.source}): {online.matched_title}",
+                    file=sys.stderr,
+                )
+            elif online.status == "instrumental":
+                lyrics_source = "instrumental"
+                print("[LYRICS] 線上標記為純音樂，略過歌詞辨識。", file=sys.stderr)
+            elif lyrics_mode == "auto":
+                print("[LYRICS] 線上查無歌詞，退回 Whisper 自動辨識...", file=sys.stderr)
+                segs = transcribe_vocal_whisper(voc_wav, model_size=whisper_model)
+                lrc_content = segments_to_lrc(segs)
+                lyrics_source = "whisper"
         elif lyrics_mode == "whisper":
             segs = transcribe_vocal_whisper(voc_wav, model_size=whisper_model)
             lrc_content = segments_to_lrc(segs)
+            lyrics_source = "whisper"
         elif lyrics_mode == "align" and lyrics_text_path is not None:
             txt_file = Path(lyrics_text_path)
             if not txt_file.exists():
@@ -850,11 +892,12 @@ def process_audio_to_package(
             lrc_content = align_plain_lyrics_to_segments(
                 plain_lines,
                 [],
-                duration_sec=max(inst_dur_ms, voc_dur_ms) / 1000.0,
+                duration_sec=duration_sec,
                 lead_regions=lead_regions,
                 vocal_samples=voc_samples,
                 sample_rate=sr,
             )
+            lyrics_source = "align"
 
         meta = {
             "id": str(uuid.uuid4()),
@@ -867,6 +910,7 @@ def process_audio_to_package(
             "separatorModel": used_sep,
             "pitchModel": "yin-fft-v1",
             "hasLyrics": bool(lrc_content.strip()),
+            "lyricsSource": lyrics_source,
             "createdAt": datetime.now(TAIPEI_TZ).isoformat(),
         }
 
@@ -904,9 +948,9 @@ def main() -> int:
     parser.add_argument("--lrc", type=Path, default=None, help="選用外部 .lrc 動態歌詞檔")
     parser.add_argument(
         "--lyrics-mode",
-        choices=["none", "whisper", "align"],
+        choices=["none", "auto", "online", "whisper", "align"],
         default="none",
-        help="歌詞自動處理模式（whisper 自動辨識 / align 對齊純文字歌詞）",
+        help="歌詞自動處理模式（auto 先查 LRCLIB/網易雲找不到再 Whisper / online 僅線上查 / whisper / align）",
     )
     parser.add_argument("--lyrics-text", type=Path, default=None, help="純文字歌詞檔（搭配 --lyrics-mode align）")
     parser.add_argument("--whisper-model", type=str, default="small", help="Whisper 模型大小（預設 small）")
