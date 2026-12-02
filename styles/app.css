@@ -113,11 +113,10 @@ body {
   font-size: 12px;
   font-weight: 600;
   color: #cbd5e1;
-  background: rgba(15, 20, 29, 0.76);
+  background: rgba(15, 20, 29, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 999px;
   padding: 5px 10px;
-  backdrop-filter: blur(8px);
   white-space: nowrap;
 }
 
@@ -627,6 +626,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
 }
 
 .portal-title {
@@ -650,6 +650,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .import-zip-btn {
@@ -677,6 +678,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .sync-url-input {

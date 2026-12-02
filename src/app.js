@@ -22,6 +22,12 @@ import {
 } from './song-library.js';
 import { findActiveLyricIndex, parseLrc } from './lyrics.js';
 import { syncCloudLibrary } from './cloud-sync.js';
+import {
+  checkGatewayHealth,
+  normalizeGatewayUrl,
+  pollSeparationJob,
+  submitSeparationJob,
+} from './gateway-client.js';
 import { separateAudioBufferInBrowser } from './web-separator.js';
 
 const engine = new DualDeckEngine();
@@ -77,6 +83,8 @@ const elBtnLibraryClose = document.getElementById('btn-library-close');
 const elFileZip = document.getElementById('file-zip');
 const elSyncUrlInput = document.getElementById('sync-url-input');
 const elBtnCloudSync = document.getElementById('btn-cloud-sync');
+const elGatewayUrlInput = document.getElementById('gateway-url-input');
+const elBtnGatewayCheck = document.getElementById('btn-gateway-check');
 const elLibraryStatus = document.getElementById('library-status');
 const elSongSearch = document.getElementById('song-search');
 const elSongList = document.getElementById('song-list');
@@ -639,6 +647,83 @@ elSongSearch.addEventListener('input', () => {
 elSyncUrlInput.addEventListener('change', () => {
   localStorage.setItem(CLOUD_SYNC_KEY, elSyncUrlInput.value.trim());
 });
+
+const GATEWAY_URL_KEY = 'pitchlab_gateway_url';
+const ACTIVE_JOB_KEY = 'pitchlab_active_job';
+if (elGatewayUrlInput) {
+  elGatewayUrlInput.value = localStorage.getItem(GATEWAY_URL_KEY) || '';
+  elGatewayUrlInput.addEventListener('change', () => {
+    localStorage.setItem(GATEWAY_URL_KEY, normalizeGatewayUrl(elGatewayUrlInput.value));
+  });
+}
+
+let activeJobPollTimer = null;
+
+function stopActiveJobPolling() {
+  if (activeJobPollTimer) {
+    clearTimeout(activeJobPollTimer);
+    activeJobPollTimer = null;
+  }
+}
+
+async function pollActiveGatewayJob() {
+  stopActiveJobPolling();
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(ACTIVE_JOB_KEY) || 'null');
+  } catch {
+    saved = null;
+  }
+  if (!saved || !saved.jobId || !saved.gatewayUrl) return;
+
+  try {
+    const job = await pollSeparationJob({
+      gatewayUrl: saved.gatewayUrl,
+      jobId: saved.jobId,
+    });
+    if (job.status === 'completed') {
+      localStorage.removeItem(ACTIVE_JOB_KEY);
+      elLabelUploadSong.textContent = `雲端完成：${job.title || saved.title || '新歌'}`;
+      await runCloudSync(true);
+      return;
+    }
+    if (job.status === 'failed') {
+      localStorage.removeItem(ACTIVE_JOB_KEY);
+      elLabelUploadSong.textContent = '上傳歌曲分離';
+      showMicError(job.error || job.message || '雲端分軌失敗');
+      return;
+    }
+    elLabelUploadSong.textContent = `雲端分軌中 ${job.progress ?? 0}%`;
+  } catch {
+    // Transient network error while switching apps; keep polling on next tick/resume
+  }
+  activeJobPollTimer = setTimeout(pollActiveGatewayJob, 4000);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && localStorage.getItem(ACTIVE_JOB_KEY)) {
+    pollActiveGatewayJob().catch(() => {});
+  }
+});
+
+elBtnGatewayCheck?.addEventListener('click', async () => {
+  const url = normalizeGatewayUrl(elGatewayUrlInput?.value || '');
+  localStorage.setItem(GATEWAY_URL_KEY, url);
+  if (!url) {
+    showLibraryStatus('請先貼上 Colab 背景閘道網址');
+    return;
+  }
+  elBtnGatewayCheck.disabled = true;
+  showLibraryStatus('正在測試 Colab 背景閘道連線...');
+  try {
+    await checkGatewayHealth({ gatewayUrl: url });
+    showLibraryStatus('Colab 背景閘道連線正常（切換 App 不中斷）');
+  } catch (err) {
+    showLibraryStatus(err?.message || 'Colab 背景閘道無法連線');
+  } finally {
+    elBtnGatewayCheck.disabled = false;
+  }
+});
 elBtnCloudSync.addEventListener('click', () => {
   runCloudSync(true).catch(() => {});
 });
@@ -840,6 +925,36 @@ elFileSong.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
   userHasLoadedOrStartedLoad = true;
+  const gatewayUrl = normalizeGatewayUrl(
+    elGatewayUrlInput?.value || localStorage.getItem(GATEWAY_URL_KEY) || ''
+  );
+  const shortTitle = file.name.replace(/\.[^.]+$/, '');
+
+  if (gatewayUrl) {
+    elLabelUploadSong.textContent = '送出至雲端背景分軌...';
+    showMicError('');
+    try {
+      const job = await submitSeparationJob({
+        gatewayUrl,
+        file,
+        title: shortTitle,
+        lyricsMode: 'auto',
+      });
+      localStorage.setItem(
+        ACTIVE_JOB_KEY,
+        JSON.stringify({ jobId: job.id, gatewayUrl, title: job.title || shortTitle })
+      );
+      elLabelUploadSong.textContent = `雲端背景分軌中 (${job.title || shortTitle})`;
+      pollActiveGatewayJob().catch(() => {});
+    } catch (err) {
+      elLabelUploadSong.textContent = '上傳歌曲分離';
+      showMicError(err?.message || '送出雲端背景分軌失敗');
+    } finally {
+      elFileSong.value = '';
+    }
+    return;
+  }
+
   elLabelUploadSong.textContent = '分離人聲與音高中...';
   try {
     await engine.ensureContext();
@@ -866,7 +981,6 @@ elFileSong.addEventListener('change', async (e) => {
     elTimeTot.textContent = formatTime(engine.durationSec);
     setPlayUI(false);
 
-    const shortTitle = file.name.replace(/\.[^.]+$/, '');
     elLabelUploadSong.textContent = `已載入：${shortTitle}`;
   } catch (err) {
     elLabelUploadSong.textContent = '上傳歌曲分離';
@@ -1139,4 +1253,7 @@ attachAndroidEdgeStretch(
 restoreLastSavedSongIfAny()
   .then(() => runCloudSync(false))
   .catch(() => {});
+if (localStorage.getItem(ACTIVE_JOB_KEY)) {
+  pollActiveGatewayJob().catch(() => {});
+}
 requestAnimationFrame(drawStage);

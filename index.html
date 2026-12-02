@@ -8,8 +8,8 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./styles/liquid-glass-kit.css?v=16" />
-  <link rel="stylesheet" href="./styles/app.css?v=16" />
+  <link rel="stylesheet" href="./styles/liquid-glass-kit.css?v=17" />
+  <link rel="stylesheet" href="./styles/app.css?v=17" />
 </head>
 <body>
   <div class="lg-ambient-bg" aria-hidden="true"></div>
@@ -263,6 +263,11 @@
       <div class="cloud-sync-row">
         <input id="sync-url-input" class="song-search-input sync-url-input" type="url" placeholder="貼上 Apps Script 雲端同步網址..." aria-label="雲端同步網址" />
         <button id="btn-cloud-sync" class="lg-btn lg-glass-btn sync-btn" type="button">同步</button>
+      </div>
+
+      <div class="cloud-sync-row">
+        <input id="gateway-url-input" class="song-search-input sync-url-input" type="url" placeholder="貼上 Colab 背景閘道網址..." aria-label="Colab 背景閘道網址" />
+        <button id="btn-gateway-check" class="lg-btn lg-glass-btn sync-btn" type="button">連線</button>
       </div>
 
       <div id="library-status" class="library-status" hidden style="display: none;"></div>
