@@ -37,6 +37,7 @@ export async function syncCloudLibrary({
   existingRecords = [],
   fetchImpl = fetch,
   onProgress = null,
+  onGatewayUrl = null,
 }) {
   const cleanUrl = String(syncUrl || '').trim();
   if (!cleanUrl) return [];
@@ -50,6 +51,9 @@ export async function syncCloudLibrary({
   const listJson = await listRes.json();
   if (!listJson || !listJson.ok || !Array.isArray(listJson.files)) {
     throw new Error(listJson?.error || '雲端清單格式不符');
+  }
+  if (onGatewayUrl && typeof listJson.gatewayUrl === 'string' && listJson.gatewayUrl.trim()) {
+    onGatewayUrl(listJson.gatewayUrl.trim());
   }
 
   const rawPending = findNewCloudFiles(listJson.files, existingRecords);

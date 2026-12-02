@@ -34,9 +34,17 @@ function doGet(e) {
     if (action === 'list') {
       var iter = folder.getFiles();
       var list = [];
+      var gatewayUrl = '';
       while (iter.hasNext()) {
         var f = iter.next();
         var name = f.getName();
+        if (name === '.pitchlab_gateway.json') {
+          try {
+            var gw = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
+            if (gw && gw.url) gatewayUrl = String(gw.url);
+          } catch (_) {}
+          continue;
+        }
         if (name.toLowerCase().slice(-4) !== '.zip') continue;
         list.push({
           id: f.getId(),
@@ -45,7 +53,7 @@ function doGet(e) {
           updatedAt: f.getLastUpdated().toISOString()
         });
       }
-      return jsonOut_({ ok: true, folder: TARGET_FOLDER_NAME, files: list });
+      return jsonOut_({ ok: true, folder: TARGET_FOLDER_NAME, gatewayUrl: gatewayUrl, files: list });
     }
 
     if (action === 'download') {

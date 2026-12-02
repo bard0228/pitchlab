@@ -578,6 +578,13 @@ async function runCloudSync(showFeedback = false) {
       const downloaded = await syncCloudLibrary({
         syncUrl,
         existingRecords: existing,
+        onGatewayUrl: (gwUrl) => {
+          const norm = normalizeGatewayUrl(gwUrl);
+          if (norm) {
+            localStorage.setItem(GATEWAY_URL_KEY, norm);
+            if (elGatewayUrlInput) elGatewayUrlInput.value = norm;
+          }
+        },
         onProgress: (idx, total, name) => {
           cloudSyncStatusMsg = `正在匯入 (${idx}/${total})：${name}`;
           if (!elLibraryPortal.hidden) showLibraryStatus(cloudSyncStatusMsg);
