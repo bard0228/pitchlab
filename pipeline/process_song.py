@@ -29,9 +29,9 @@ import zipfile
 import numpy as np
 
 try:
-    from pipeline.lyric_fetcher import fetch_online_lyrics
+    from pipeline.lyric_fetcher import fetch_online_lyrics, to_traditional
 except ImportError:
-    from lyric_fetcher import fetch_online_lyrics
+    from lyric_fetcher import fetch_online_lyrics, to_traditional
 
 
 TAIPEI_TZ = ZoneInfo("Asia/Taipei")
@@ -898,6 +898,9 @@ def process_audio_to_package(
                 sample_rate=sr,
             )
             lyrics_source = "align"
+
+        if lrc_content.strip():
+            lrc_content = to_traditional(lrc_content)
 
         meta = {
             "id": str(uuid.uuid4()),

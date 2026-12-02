@@ -121,6 +121,13 @@ class TestLyricFetcher(unittest.TestCase):
         self.assertEqual(res.source, "lrclib")
         self.assertIn("第一句歌詞", res.plain_text)
 
+    def test_to_traditional_converts_simplified_lyrics(self):
+        from pipeline.lyric_fetcher import to_traditional
+
+        out = to_traditional("[00:12.418]你气息渗透变成 那片海 的气味")
+        self.assertIn("氣息滲透變成", out)
+        self.assertIn("氣味", out)
+
 
 if __name__ == "__main__":
     unittest.main()

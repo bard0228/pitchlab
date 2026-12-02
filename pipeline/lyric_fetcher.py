@@ -70,11 +70,36 @@ _FALLBACK_T2S = str.maketrans({
 })
 
 
+_FALLBACK_S2T = str.maketrans({
+    "关": "關", "诗": "詩", "还": "還", "爱": "愛", "梦": "夢", "风": "風",
+    "云": "雲", "时": "時", "间": "間", "对": "對", "说": "說", "听": "聽",
+    "开": "開", "门": "門", "长": "長", "东": "東", "车": "車", "马": "馬",
+    "鸟": "鳥", "鱼": "魚", "飞": "飛", "画": "畫", "书": "書", "写": "寫",
+    "语": "語", "词": "詞", "声": "聲", "响": "響", "乐": "樂", "动": "動",
+    "静": "靜", "欢": "歡", "泪": "淚", "伤": "傷", "愿": "願", "记": "記",
+    "忆": "憶", "岁": "歲", "无": "無", "与": "與", "为": "為", "这": "這",
+    "个": "個", "们": "們", "来": "來", "进": "進", "过": "過", "错": "錯",
+    "难": "難", "点": "點", "边": "邊", "头": "頭", "脸": "臉", "发": "發",
+    "现": "現", "经": "經", "总": "總", "觉": "覺", "让": "讓", "给": "給",
+    "从": "從", "离": "離", "别": "別", "谁": "誰", "么": "麼", "里": "裡",
+    "后": "後", "旧": "舊", "见": "見", "亲": "親", "华": "華", "国": "國",
+    "湾": "灣", "万": "萬", "亿": "億", "气": "氣", "渗": "滲", "变": "變",
+    "讳": "諱", "于": "於", "热": "熱", "却": "卻", "浅": "淺", "没": "沒",
+    "结": "結", "联": "聯", "恳": "懇", "应": "應", "验": "驗", "线": "線",
+})
+
+
 def _get_opencc_converters():
     try:
         from opencc import OpenCC  # type: ignore
 
-        return OpenCC("t2s"), OpenCC("s2twp")
+        t2s = OpenCC("t2s")
+        for cfg in ("s2twp", "s2t"):
+            try:
+                return t2s, OpenCC(cfg)
+            except Exception:
+                continue
+        return t2s, None
     except Exception:
         return None, None
 
@@ -91,9 +116,11 @@ def to_simplified(text: str) -> str:
 
 
 def to_traditional(text: str) -> str:
-    if not text or _S2T_CC is None:
+    if not text:
         return text
-    return _S2T_CC.convert(text)
+    if _S2T_CC is not None:
+        return _S2T_CC.convert(text)
+    return text.translate(_FALLBACK_S2T)
 
 
 def clean_title(title: str) -> str:
